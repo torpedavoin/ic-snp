@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ІС-СНП - Панель Керування Кафедрою</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } } }
+    </script>
+</head>
+<body class="bg-[#f4f6f9] text-gray-800 antialiased min-h-screen text-base">
+
+    <header class="bg-white border-b border-gray-200 h-24 flex items-center justify-between px-10 shadow-sm sticky top-0 z-50">
+        <div class="flex items-center gap-8">
+            <div class="flex items-center gap-4 pr-8 border-r border-gray-200">
+                <div class="w-12 h-12 bg-blue-600 text-white rounded-2xl flex items-center justify-center text-xl font-black shadow-md">ІС</div>
+                <span class="font-extrabold text-2xl tracking-tight text-gray-900 whitespace-nowrap">ІС-СНП</span>
+            </div>
+
+            <div class="relative">
+                <button onclick="toggleMenu()" id="menu-btn" class="flex items-center gap-5 px-6 py-3 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-2xl transition-all shadow-sm active:scale-98 text-left min-w-[280px] cursor-pointer">
+                    <div>
+                        <span class="text-[11px] font-black text-blue-600 uppercase tracking-wider block">Панель завідувача ▾</span>
+                        <span id="current-tab-name" class="text-base font-extrabold text-gray-900 block mt-1">📊 Загальний дашборд</span>
+                    </div>
+                </button>
+
+                <div id="dropdown-menu" class="hidden absolute left-0 mt-3 w-80 bg-white border border-gray-200 rounded-2xl shadow-2xl py-3 z-50 text-base">
+                    <div class="px-5 py-2 bg-gray-50/80 border-b border-gray-100 mb-1">
+                        <p class="text-[11px] font-black text-blue-600 uppercase tracking-wider">Керування кафедрою</p>
+                    </div>
+                    <button onclick="switchTab('dashboard', '📊 Загальний дашборд')" class="w-full text-left px-6 py-3 text-base font-bold text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors cursor-pointer">📊 Загальний дашборд</button>
+                    <button onclick="switchTab('topics-review', '⚖️ Затвердження наукових тем')" class="w-full text-left px-6 py-3 text-base font-bold text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors cursor-pointer">⚖️ Затвердження наукових тем</button>
+                    <button onclick="switchTab('quotas', '📉 Квоти викладачів')" class="w-full text-left px-6 py-3 text-base font-bold text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors cursor-pointer">📉 Квоти та навантаження</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="flex items-center gap-8">
+            <div class="text-right">
+                <span class="text-base font-black text-gray-900 block" id="user-name">Завантаження...</span>
+                <p class="text-xs text-blue-600 font-black uppercase tracking-wider mt-1">Завідувач кафедри</p>
+            </div>
+            <button onclick="logout()" class="text-xs px-4 py-2 bg-gray-100 hover:bg-red-50 hover:text-red-600 text-gray-700 font-bold rounded-xl transition-colors border border-gray-200 shadow-sm cursor-pointer">Вихід</button>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-10 py-10">
+
+        <div id="section-dashboard" class="space-y-10">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <div class="bg-white rounded-2xl p-8 shadow-sm border border-gray-100 transition-all hover:shadow-md">
+                    <p class="text-xs font-black text-gray-400 uppercase tracking-wider">Всього студентів</p>
+                    <p id="dash-total-students" class="text-4xl font-black text-gray-900 mt-2">0 осіб</p>
+                </div>
+                <div class="bg-white rounded-2xl p-8 shadow-sm border border-gray-100 transition-all hover:shadow-md">
+                    <p class="text-xs font-black text-gray-400 uppercase tracking-wider">Обрали тему</p>
+                    <p id="dash-chosen-topics" class="text-4xl font-black text-blue-600 mt-2">0 студентів</p>
+                </div>
+                <div class="bg-white rounded-2xl p-8 shadow-sm border border-gray-100 transition-all hover:shadow-md">
+                    <p class="text-xs font-black text-gray-400 uppercase tracking-wider">Теми на розгляді</p>
+                    <p id="dash-review-topics" class="text-4xl font-black text-yellow-500 mt-2">0 тем</p>
+                </div>
+                <div class="bg-white rounded-2xl p-8 shadow-sm border border-gray-100 transition-all hover:shadow-md">
+                    <p class="text-xs font-black text-gray-400 uppercase tracking-wider">Успішно захищено</p>
+                    <p id="dash-defended" class="text-4xl font-black text-green-600 mt-2">0 робіт</p>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-2xl p-8 border border-gray-100 shadow-sm text-center text-base text-gray-500">
+                📊 Інформаційна панель синхронізована з базою даних університету. Всі зміни відображаються в реальному часі.
+            </div>
+        </div>
+
+        <div id="section-topics-review" class="hidden bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="px-8 py-6 border-b border-gray-100 bg-gray-50/50">
+                <h3 class="text-lg font-black text-gray-900">Модерація та затвердження тем від наукових керівників</h3>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse table-auto">
+                    <thead>
+                        <tr class="border-b border-gray-200 text-xs font-black uppercase tracking-wider text-gray-400 bg-gray-50/50">
+                            <th class="px-8 py-5">Науковий керівник</th>
+                            <th class="px-8 py-5 w-1/2">Запропонована наукова тема</th>
+                            <th class="px-8 py-5">Рівень</th>
+                            <th class="px-8 py-5 text-right">Модерація завідувача</th>
+                        </tr>
+                    </thead>
+                    <tbody id="topics-review-table" class="divide-y divide-gray-100 text-base">
+                        <tr><td colspan="4" class="px-8 py-12 text-center text-gray-500 font-medium">Завантаження тем на модерацію...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="section-quotas" class="hidden bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="px-8 py-6 border-b border-gray-100 bg-gray-50/50">
+                <h3 class="text-lg font-black text-gray-900">Розподіл лімітів та квот навантаження викладачів</h3>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse table-auto">
+                    <thead>
+                        <tr class="border-b border-gray-200 text-xs font-black uppercase tracking-wider text-gray-400 bg-gray-50/50">
+                            <th class="px-8 py-5">ПІБ Викладача</th>
+                            <th class="px-8 py-5">Вчена ступінь / Посада</th>
+                            <th class="px-8 py-5 text-center">Зайнято квоти</th>
+                            <th class="px-8 py-5 text-right">Максимальний ліміт студентів</th>
+                        </tr>
+                    </thead>
+                    <tbody id="teachers-quota-table" class="divide-y divide-gray-100 text-base">
+                        <tr><td colspan="4" class="px-8 py-12 text-center text-gray-500 font-medium">Завантаження даних квот...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+<script>
+        // Примусово видаляємо залишки Ghost Mode, якщо заходимо як реальний завідувач
+        if (!localStorage.getItem('admin_session_backup')) {
+            localStorage.removeItem('admin_session_backup');
+        }
+
+        const userData = localStorage.getItem('user');
+        if (!userData) window.location.href = '/login';
+
+        const user = JSON.parse(userData);
+
+        // ВИПРАВЛЕНО: .trim() замість .strip
+        const userRole = user.role ? user.role.toLowerCase().trim() : '';
+
+        if (userRole !== 'head' && userRole !== 'head_of_department' && userRole !== 'admin') {
+            if (userRole === 'student') window.location.href = '/student';
+            else if (userRole === 'teacher') window.location.href = '/teacher';
+            else {
+                localStorage.clear();
+                window.location.href = '/login';
+            }
+        }
+
+        document.getElementById('user-name').innerText = user.full_name;
+
+        function toggleMenu() {
+            document.getElementById('dropdown-menu').classList.toggle('hidden');
+        }
+
+        window.addEventListener('click', function(e) {
+            const menu = document.getElementById('dropdown-menu');
+            const btn = document.getElementById('menu-btn');
+            if (menu && btn && !btn.contains(e.target) && !menu.contains(e.target)) {
+                menu.classList.add('hidden');
+            }
+        });
+
+        function switchTab(tabName, UkrainianTitle) {
+            const sections = ['dashboard', 'topics-review', 'quotas'];
+            sections.forEach(s => {
+                const secEl = document.getElementById(`section-${s}`);
+                if (s === tabName) secEl.classList.remove('hidden');
+                else secEl.classList.add('hidden');
+            });
+
+            if (UkrainianTitle) {
+                document.getElementById('current-tab-name').innerText = UkrainianTitle;
+            }
+            document.getElementById('dropdown-menu').classList.add('hidden');
+
+            if (tabName === 'dashboard') loadHeadDashboard();
+            if (tabName === 'topics-review') loadHeadTopicsReview();
+            if (tabName === 'quotas') loadHeadTeachersQuotas();
+        }
+
+        async function loadHeadDashboard() {
+            try {
+                const response = await fetch('/api/head/dashboard-stats');
+                const data = await response.json();
+                document.getElementById('dash-total-students').innerText = `${data.total_students} осіб`;
+                document.getElementById('dash-chosen-topics').innerText = `${data.chosen_topics} студентів`;
+                document.getElementById('dash-review-topics').innerText = `${data.review_topics} тем`;
+                document.getElementById('dash-defended').innerText = `${data.defended_topics} робіт`;
+            } catch (err) { console.error(err); }
+        }
+
+        async function loadHeadTopicsReview() {
+            try {
+                const response = await fetch('/api/head/topics-review');
+                const topics = await response.json();
+                const tbody = document.getElementById('topics-review-table');
+                tbody.innerHTML = '';
+
+                if (topics.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="px-8 py-12 text-center text-gray-400 font-bold">Немає нових тем для модерації.</td></tr>';
+                    return;
+                }
+
+                topics.forEach(t => {
+                    const displayLevel = t.level === 'master' ? 'МАГІСТР' : 'БАКАЛАВР';
+                    const row = document.createElement('tr');
+                    row.className = "hover:bg-gray-50/50 transition-colors";
+                    row.innerHTML = `
+                        <td class="px-8 py-5.5 font-black text-gray-900">${t.teacher_name}</td>
+                        <td class="px-8 py-5.5">
+                            <span class="font-extrabold block text-gray-900 text-base leading-snug">${t.title}</span>
+                            <span class="text-sm text-gray-500 block mt-1 leading-relaxed">${t.description || 'Опис відсутній.'}</span>
+                        </td>
+                        <td class="px-8 py-5.5"><span class="px-2.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-100 rounded-lg text-[11px] font-black tracking-wider shrink-0">${displayLevel}</span></td>
+                        <td class="px-8 py-5.5 text-right space-x-2 whitespace-nowrap">
+                            <button onclick="handleTopicAction(${t.id}, 'approve')" class="px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-bold rounded-lg shadow-sm transition-all active:scale-95 cursor-pointer">Затвердити</button>
+                            <button onclick="handleTopicAction(${t.id}, 'reject')" class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold rounded-lg transition-all border border-red-200 active:scale-95 cursor-pointer">Відхилити</button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (err) { console.error(err); }
+        }
+
+        async function handleTopicAction(topicId, action) {
+            const endpoint = `/api/head/respond-initiative/${topicId}?action=${action}`;
+            try {
+                const response = await fetch(endpoint, { method: 'POST' });
+                if (response.ok) {
+                    alert(action === 'approve' ? 'Тему успішно затверджено!' : 'Тему відхилено.');
+                    loadHeadTopicsReview();
+                } else { alert('Помилка операції.'); }
+            } catch (err) { alert('Помилка зв’язку з сервером'); }
+        }
+
+        async function loadHeadTeachersQuotas() {
+            try {
+                const response = await fetch('/api/head/teachers-quotas');
+                const teachers = await response.json();
+                const tbody = document.getElementById('teachers-quota-table');
+                tbody.innerHTML = '';
+
+                teachers.forEach(t => {
+                    const row = document.createElement('tr');
+                    row.className = "hover:bg-gray-50/50 transition-colors";
+                    row.innerHTML = `
+                        <td class="px-8 py-5.5 font-black text-gray-900">${t.full_name}</td>
+                        <td class="px-8 py-5.5 text-gray-600 font-semibold">${t.position}</td>
+                        <td class="px-8 py-5.5 text-center font-black text-blue-600 text-lg">${t.taken_slots}</td>
+                        <td class="px-8 py-5.5 text-right">
+                            <input type="number" value="${t.max_quota}" min="1" max="15" onchange="updateQuota(${t.id}, this.value)" class="w-20 bg-white border border-gray-300 rounded-lg px-2.5 py-1 text-center text-sm font-black focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (err) { console.error(err); }
+        }
+
+        async function updateQuota(teacherId, slots) {
+            try {
+                const response = await fetch(`/api/head/teachers/${teacherId}/quota?max_slots=${slots}`, { method: 'POST' });
+                if (response.ok) { alert('Квоту навантаження успішно змінено.'); }
+            } catch (err) { console.error(err); }
+        }
+
+        function logout() { localStorage.clear(); window.location.href = '/login'; }
+        
+        // Обов'язкова ініціалізація першої вкладки
+        switchTab('dashboard', '📊 Загальний дашборд');
+    </script>
+</body>
+</html>

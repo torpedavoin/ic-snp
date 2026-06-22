@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ІС-СНП - Кабінет Викладача</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } } }
+    </script>
+</head>
+<body class="bg-[#f4f6f9] text-gray-800 antialiased min-h-screen text-base">
+
+    <div id="admin-impersonation-bar" class="hidden bg-gradient-to-r from-purple-700 to-indigo-800 text-white px-10 py-4 flex items-center justify-between shadow-md transition-all text-base">
+        <div class="flex items-center gap-4">
+            <span class="text-2xl">👁️</span>
+            <div>
+                <span class="font-black uppercase tracking-wider bg-purple-900/60 px-3 py-1 rounded text-xs mr-3 border border-purple-500/30">Ghost Mode</span>
+                Ви переглядаєте систему як викладач: <strong id="impersonated-user-title" class="underline decoration-yellow-400 font-extrabold">...</strong>
+            </div>
+        </div>
+        <button onclick="exitImpersonation()" class="bg-yellow-500 hover:bg-yellow-400 text-gray-950 text-sm font-black px-5 py-2 rounded-xl transition-all shadow-sm active:scale-95 cursor-pointer">
+            Повернутися в admin-панель ↑
+        </button>
+    </div>
+
+    <header class="bg-white border-b border-gray-200 h-24 flex items-center justify-between px-10 shadow-sm sticky top-0 z-50">
+        <div class="flex items-center gap-8">
+            <div class="flex items-center gap-4 pr-8 border-r border-gray-200">
+                <div class="w-12 h-12 bg-blue-600 text-white rounded-2xl flex items-center justify-center text-xl font-black shadow-md">ІС</div>
+                <span class="font-extrabold text-2xl tracking-tight text-gray-900 whitespace-nowrap">ІС-СНП</span>
+            </div>
+
+            <div class="relative">
+                <button onclick="toggleMenu()" id="menu-btn" class="flex items-center gap-5 px-6 py-3 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-2xl transition-all shadow-sm active:scale-98 text-left min-w-[280px] cursor-pointer">
+                    <div>
+                        <span class="text-[11px] font-black text-blue-600 uppercase tracking-wider block">Робочий простір ▾</span>
+                        <span id="current-tab-name" class="text-base font-extrabold text-gray-900 block mt-1">👥 Керування студентами</span>
+                    </div>
+                </button>
+
+                <div id="dropdown-menu" class="hidden absolute left-0 mt-3 w-80 bg-white border border-gray-200 rounded-2xl shadow-2xl py-3 z-50 text-base">
+                    <div class="px-5 py-2 border-b border-gray-100 mb-1 bg-gray-50/50">
+                        <p class="text-[11px] font-black text-gray-400 uppercase tracking-wider">Оберіть розділ</p>
+                    </div>
+                    <button onclick="switchTab('students', '👥 Керування студентами')" class="w-full text-left px-6 py-3 text-base font-bold text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors cursor-pointer">
+                        👥 Керування студентами
+                    </button>
+                    <button onclick="switchTab('constructor', '🛠️ Конструктор власних тем')" class="w-full text-left px-6 py-3 text-base font-bold text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors cursor-pointer">
+                        🛠️ Конструктор власних тем
+                    </button>
+                    <button onclick="switchTab('requests', '📥 Запити на ініціативні теми')" class="w-full text-left px-6 py-3 text-base font-bold text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors cursor-pointer">
+                        📥 Запити на ініціативні теми
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="flex items-center gap-8">
+            <div class="text-right">
+                <span class="text-base font-black text-gray-900 block" id="user-name">Завантаження...</span>
+                <p class="text-xs text-amber-600 uppercase font-black tracking-wider mt-1" id="user-position">Викладач / ...</p>
+            </div>
+            <button onclick="logout()" class="text-xs px-4 py-2 bg-gray-100 hover:bg-red-50 hover:text-red-600 text-gray-700 font-bold rounded-xl transition-colors border border-gray-200 shadow-sm cursor-pointer">Вихід</button>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-10 py-10">
+
+        <div id="section-students" class="space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="px-8 py-6 border-b border-gray-100 bg-gray-50/50">
+                    <h3 class="text-lg font-black text-gray-900">Реєстр закріплених студентів та статусів робіт</h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse table-auto">
+                        <thead>
+                            <tr class="border-b border-gray-200 text-xs font-black uppercase tracking-wider text-gray-400 bg-gray-50/50">
+                                <th class="px-8 py-5">Студент / Група</th>
+                                <th class="px-8 py-5 w-1/2">Закріплена тема проєкту</th>
+                                <th class="px-8 py-5">Поточний статус</th>
+                                <th class="px-8 py-5 text-right">Звітність ДЕК</th>
+                            </tr>
+                        </thead>
+                        <tbody id="my-students-table" class="divide-y divide-gray-100 text-base">
+                            <tr><td colspan="4" class="px-8 py-12 text-center text-gray-500 font-medium">Завантаження списку студентів...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="section-constructor" class="hidden max-w-2xl mx-auto bg-white p-8 rounded-2xl border border-gray-100 shadow-sm space-y-6">
+            <div>
+                <h3 class="text-xl font-black text-gray-900">🛠️ Публікація нової теми для розподілу</h3>
+                <p class="text-sm text-gray-500 mt-1">Створені вами теми миттєво з'являться в загальному реєстрі для вибору студентами бакалаврату чи магістратури.</p>
+            </div>
+            <form id="create-topic-form" class="space-y-5">
+                <div class="flex flex-col gap-2">
+                    <label class="text-xs font-black text-gray-400 uppercase tracking-wider">Форлювання наукової теми</label>
+                    <input type="text" id="topic-title" required placeholder="Наприклад: Розробка мікросервісної архітектури..." class="w-full bg-white border border-gray-300 rounded-xl px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="flex flex-col gap-2">
+                    <label class="text-xs font-black text-gray-400 uppercase tracking-wider">Технічний опис та очікувані результати</label>
+                    <textarea id="topic-description" rows="4" required placeholder="Вкажіть базові вимоги, стек технологій або завдання..." class="w-full bg-white border border-gray-300 rounded-xl px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
+                </div>
+                <div class="flex flex-col gap-2">
+                    <label class="text-xs font-black text-gray-400 uppercase tracking-wider">Освітній рівень ступеня</label>
+                    <select id="topic-level" class="w-full bg-white border border-gray-300 rounded-xl px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold cursor-pointer">
+                        <option value="bachelor">👨‍🎓 Бакалавр</option>
+                        <option value="master">🧪 Магістр</option>
+                    </select>
+                </div>
+                <button type="submit" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white text-sm font-black rounded-xl transition-all shadow-md active:scale-98 cursor-pointer">Опублікувати тему на кафедру</button>
+            </form>
+        </div>
+
+        <div id="section-requests" class="hidden bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="px-8 py-6 border-b border-gray-100 bg-gray-50/50">
+                <h3 class="text-lg font-black text-gray-900">Електронний протокол погодження студентських ініціатив</h3>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse table-auto">
+                    <thead>
+                        <tr class="border-b border-gray-200 text-xs font-black uppercase tracking-wider text-gray-400 bg-gray-50/50">
+                            <th class="px-8 py-5">Студент</th>
+                            <th class="px-8 py-5 w-1/2">Запропонована власна тема</th>
+                            <th class="px-8 py-5">Обґрунтування</th>
+                            <th class="px-8 py-5 text-right">Рішення керівника</th>
+                        </tr>
+                    </thead>
+                    <tbody id="initiative-requests-table" class="divide-y divide-gray-100 text-base">
+                        <tr><td colspan="4" class="px-8 py-12 text-center text-gray-500 font-medium">Завантаження запитів...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        const userData = localStorage.getItem('user');
+        if (!userData) window.location.href = '/login';
+        const user = JSON.parse(userData);
+
+        if (user.role !== 'teacher' && !localStorage.getItem('admin_session_backup')) {
+            if (user.role === 'student') window.location.href = '/student';
+            else if (user.role === 'admin' || user.role === 'head') window.location.href = '/admin';
+            else window.location.href = '/login';
+        }
+
+        document.getElementById('user-name').innerText = user.full_name;
+        document.getElementById('user-position').innerText = `${user.position || 'Викладач кафедри'}`;
+
+        if (localStorage.getItem('admin_session_backup') && user.role === 'teacher') {
+            document.getElementById('admin-impersonation-bar').classList.remove('hidden');
+            document.getElementById('impersonated-user-title').innerText = user.full_name;
+        } else {
+            document.getElementById('admin-impersonation-bar').classList.add('hidden');
+        }
+
+        function exitImpersonation() {
+            const adminSession = localStorage.getItem('admin_session_backup');
+            if (adminSession) {
+                localStorage.setItem('user', adminSession);
+                localStorage.removeItem('admin_session_backup');
+                window.location.href = '/admin';
+            }
+        }
+
+        function toggleMenu() { document.getElementById('dropdown-menu').classList.toggle('hidden'); }
+
+        window.addEventListener('click', function(e) {
+            const menu = document.getElementById('dropdown-menu');
+            const btn = document.getElementById('menu-btn');
+            if (menu && btn && !btn.contains(e.target) && !menu.contains(e.target)) {
+                menu.classList.add('hidden');
+            }
+        });
+
+        function switchTab(tabName, UkrainianTitle) {
+            const sections = ['students', 'constructor', 'requests'];
+            sections.forEach(s => {
+                const secEl = document.getElementById(`section-${s}`);
+                if (s === tabName) secEl.classList.remove('hidden');
+                else secEl.classList.add('hidden');
+            });
+            document.getElementById('current-tab-name').innerText = UkrainianTitle;
+            document.getElementById('dropdown-menu').classList.add('hidden');
+
+            if (tabName === 'students') loadMyStudents();
+            if (tabName === 'requests') loadInitiativeRequests();
+        }
+
+        async function loadMyStudents() {
+            try {
+                const response = await fetch(`/api/teacher/my-students/${user.id}`);
+                const students = await response.json();
+                const tbody = document.getElementById('my-students-table');
+                tbody.innerHTML = '';
+
+                if (students.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="px-8 py-12 text-center text-gray-400 font-bold">У вас немає активних студентів на керівництві.</td></tr>';
+                    return;
+                }
+
+                students.forEach(s => {
+                    let statusBadge = '', actionContent = '';
+
+                    if (s.status === 'IN_PROGRESS') {
+                        statusBadge = `<span class="px-2.5 py-1 bg-blue-50 text-blue-700 text-xs font-black rounded-lg border border-blue-100 uppercase tracking-wide">💻 В роботі</span>`;
+                        actionContent = `<span class="text-xs text-gray-400 font-bold uppercase bg-gray-50 px-2.5 py-1 rounded-md border border-gray-100">Формування ПЗ</span>`;
+                    } else if (s.status === 'READY_FOR_DEFENSE') {
+                        statusBadge = `<span class="px-2.5 py-1 bg-yellow-50 text-yellow-700 text-xs font-black rounded-lg border border-yellow-200 uppercase tracking-wide">⏳ Очікує ДЕК</span>`;
+                        actionContent = `<span class="text-xs text-yellow-600 font-extrabold uppercase bg-yellow-50 px-2.5 py-1 rounded-md border border-yellow-100">Допущено до ДЕК</span>`;
+                    } else if (s.status === 'DEFENDED') {
+                        statusBadge = `<span class="px-2.5 py-1 bg-green-50 text-green-700 text-xs font-black rounded-lg border border-green-200 uppercase tracking-wide">🎓 Захищено</span>`;
+                        actionContent = `<span class="text-sm font-black text-green-600 bg-green-50 px-2.5 py-1 rounded-md border border-green-100">Бал: ${s.final_grade}/100</span>`;
+                    } else if (s.status === 'ARCHIVED') {
+                        statusBadge = `<span class="px-2.5 py-1 bg-gray-100 text-gray-500 text-xs font-black rounded-lg border border-gray-200 uppercase tracking-wide">📦 В архіві</span>`;
+                        actionContent = `<span class="text-sm font-semibold text-gray-400">Справу закрито</span>`;
+                    }
+
+                    const row = document.createElement('tr');
+                    row.className = "hover:bg-gray-50/50 transition-colors";
+                    row.innerHTML = `
+                        <td class="px-8 py-5.5 font-black text-gray-900">${s.student_name}<span class="block text-xs font-semibold text-gray-400 mt-0.5">Група: ${s.group_name || 'Кафедра ПЗ'}</span></td>
+                        <td class="px-8 py-5.5 text-gray-600 font-medium leading-relaxed">${s.topic_title}</td>
+                        <td class="px-8 py-5.5">${statusBadge}</td>
+                        <td class="px-8 py-5.5 text-right">${actionContent}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (err) { console.error(err); }
+        }
+
+        document.getElementById('create-topic-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const title = document.getElementById('topic-title').value;
+            const description = document.getElementById('topic-description').value;
+            const level = document.getElementById('topic-level').value;
+
+            const formData = new FormData();
+            formData.append('teacher_id', user.id);
+            formData.append('title', title);
+            formData.append('description', description);
+            formData.append('level', level);
+
+            try {
+                const response = await fetch('/api/teacher/create-topic', { method: 'POST', body: formData });
+                if (response.ok) {
+                    alert('Тему успішно опубліковано на кафедру!');
+                    document.getElementById('create-topic-form').reset();
+                    switchTab('students', '👥 Керування студентами');
+                } else { alert('Помилка створення теми.'); }
+            } catch (err) { alert('Помилка з’єднання з сервером.'); }
+        });
+
+        async function loadInitiativeRequests() {
+            try {
+                const response = await fetch(`/api/teacher/initiative-requests/${user.id}`);
+                const requests = await response.json();
+                const tbody = document.getElementById('initiative-requests-table');
+                tbody.innerHTML = '';
+
+                if (requests.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="px-8 py-12 text-center text-gray-400 font-bold">Немає нових ініціативних заявок від студентів.</td></tr>';
+                    return;
+                }
+
+                requests.forEach(r => {
+                    const row = document.createElement('tr');
+                    row.className = "hover:bg-gray-50/50 transition-colors";
+                    row.innerHTML = `
+                        <td class="px-8 py-5.5 font-black text-gray-900">${r.student_name}</td>
+                        <td class="px-8 py-5.5 font-extrabold text-gray-900 leading-snug">${r.title}</td>
+                        <td class="px-8 py-5.5 text-sm text-gray-500 leading-relaxed">${r.description || 'Обґрунтування відсутнє.'}</td>
+                        <td class="px-8 py-5.5 text-right space-x-2 whitespace-nowrap">
+                            <button onclick="handleRequestAction(${r.id}, 'approve')" class="px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-bold rounded-lg shadow-sm transition-all active:scale-95 cursor-pointer">Погодити</button>
+                            <button onclick="handleRequestAction(${r.id}, 'reject')" class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold rounded-lg transition-all border border-red-200 active:scale-95 cursor-pointer">Відхилити</button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });ф
+            } catch (err) { console.error(err); }
+        }
+
+        async function handleRequestAction(requestId, action) {
+            try {
+                const response = await fetch(`/api/teacher/respond-initiative/${requestId}?action=${action}`, { method: 'POST' });
+                if (response.ok) {
+                    alert(action === 'approve' ? 'Тему узгоджено та закріплено за студентом!' : 'Заявку відхилено.');
+                    loadInitiativeRequests();
+                } else { alert('Помилка обробки запиту.'); }
+            } catch (err) { alert('Помилка сервера.'); }
+        }
+
+        function logout() { localStorage.removeItem('user'); localStorage.removeItem('admin_session_backup'); window.location.href = '/login'; }
+
+        loadMyStudents();
+    </script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ІС-СНП - Авторизація</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: { 
+                        icsnp: { blue: '#1a73e8', hover: '#1557b0' }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="flex min-h-screen bg-[#f4f6f9] text-gray-800 antialiased items-center justify-center p-4">
+
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-xl border border-gray-100 p-8 space-y-6">
+        <div class="text-center space-y-2">
+            <div class="inline-flex w-12 h-12 bg-blue-50 text-icsnp-blue rounded-xl items-center justify-center font-bold text-lg shadow-sm border border-blue-100">
+                ІС
+            </div>
+            <h1 class="text-2xl font-bold text-gray-900 tracking-tight">Вхід до системи ІС-СНП</h1>
+            <p class="text-sm text-gray-500">Супровід життєвого циклу наукових проєктів</p>
+        </div>
+
+        <div id="error-box" class="hidden bg-red-50 border border-red-200 text-red-700 text-sm p-4 rounded-xl"></div>
+
+        <form id="login-form" class="space-y-5">
+            <div class="flex flex-col gap-1.5">
+                <label for="email" class="text-sm font-semibold text-gray-700">Електронна пошта</label>
+                <input type="email" id="email" name="email" required placeholder="yourname@ksu.edu" 
+                       class="w-full bg-white border border-gray-300 rounded-xl px-4 py-2.5 text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-icsnp-blue focus:border-icsnp-blue transition-all shadow-sm">
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+                <label for="password" class="text-sm font-semibold text-gray-700">Пароль</label>
+                <input type="password" id="password" name="password" required placeholder="••••••••" 
+                       class="w-full bg-white border border-gray-300 rounded-xl px-4 py-2.5 text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-icsnp-blue focus:border-icsnp-blue transition-all shadow-sm">
+            </div>
+
+            <button type="submit" class="w-full py-3 px-4 bg-icsnp-blue text-white text-sm font-bold rounded-xl shadow-md hover:bg-icsnp-hover transition-colors focus:ring-2 focus:ring-offset-2 focus:ring-icsnp-blue">
+                Увійти
+            </button>
+        </form>
+    </div>
+
+    <script>
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const errorBox = document.getElementById('error-box');
+            errorBox.classList.add('hidden');
+            
+            const formData = new FormData(e.target);
+            
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    localStorage.setItem('user', JSON.stringify(data.user));
+                    alert(`Успішно! Ви увійшли як: ${data.user.full_name} (${data.user.role})`);
+                    
+                    if (data.user.role === 'student') {
+                        window.location.href = '/student';
+                    } else if (data.user.role === 'teacher') {
+                        window.location.href = '/teacher';
+                    } else if (data.user.role === 'head' || data.user.role === 'head_of_department') {
+                        window.location.href = '/head';
+                    } else if (data.user.role === 'admin') { 
+                        window.location.href = '/admin';
+                    } else {
+                        window.location.href = '/login';
+                    }
+                } else {
+                    errorBox.innerText = data.detail || 'Помилка авторизації';
+                    errorBox.classList.remove('hidden');
+                }
+            } catch (err) {
+                errorBox.innerText = 'Не вдалося зв’язатися з сервером';
+                errorBox.classList.remove('hidden');
+            }
+        });
+    </script>
+</body>
+</html>
